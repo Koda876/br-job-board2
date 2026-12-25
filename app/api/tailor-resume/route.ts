@@ -1,14 +1,20 @@
+import { cookies } from "next/headers"
 import { ApiError, GoogleGenAI } from "@google/genai"
 
 import {
+  DAILY_LIMIT,
   JOB_AD_LIMIT,
   RESUME_LIMIT,
   type TailoredResume,
 } from "@/lib/tailor-resume"
 
+// Seconds until Vercel stops this route. Gemini gets a little less, so the
+// visitor sees our message and not Vercel's error page.
+export const maxDuration = 120
+const TIMEOUT_MS = 110_000
+
 const MODEL = "gemini-3.8-flash"
-// Answers often take 40 to 60 seconds when Gemini is busy.
-const TIMEOUT_MS = 120_000
+const USAGE_COOKIE = "tailor_daily_usage"
 
 const SYSTEM_INSTRUCTION = `You are an honest career coach. You help one person fit their real resume to one job.
 
@@ -51,6 +57,47 @@ const RESPONSE_SCHEMA = {
 
 const fail = (status: number, error: string) =>
   Response.json({ error }, { status })
+
+/** True when the request comes from a page on this site. */
+function isSameOrigin(request: Request) {
+  const host = request.headers.get("host")
+  return ["origin", "referer"].some((name) => {
+    const url = URL.parse(request.headers.get(name) ?? "")
+    if (!url) return false
+    const isLocal = ["localhost", "127.0.0.1"].includes(url.hostname)
+    return (
+      url.host === host || (isLocal && process.env.NODE_ENV === "development")
+    )
+  })
+}
+
+const today = () => new Date().toISOString().slice(0, 10)
+
+/** Answers this visitor got today. A missing, old or broken cookie is 0. */
+async function readUsage() {
+  const cookie = (await cookies()).get(USAGE_COOKIE)
+  try {
+    const usage: unknown = JSON.parse(cookie?.value ?? "")
+    if (!isRecord(usage) || usage.date !== today()) return 0
+    const count = Number(usage.count)
+    return Number.isInteger(count) && count > 0 ? count : 0
+  } catch {
+    return 0
+  }
+}
+
+async function saveUsage(count: number) {
+  const store = await cookies()
+  store.set(USAGE_COOKIE, JSON.stringify({ date: today(), count }), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/api/tailor-resume",
+    maxAge: 24 * 60 * 60,
+  })
+}
+
+const remainingAfter = (count: number) => Math.max(0, DAILY_LIMIT - count)
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -138,12 +185,34 @@ function explainFailure(error: unknown, timedOut: boolean) {
   return fail(502, "Gemini could not finish this. Try again in a minute.")
 }
 
+export async function GET() {
+  return Response.json({
+    remainingToday: remainingAfter(await readUsage()),
+    limit: DAILY_LIMIT,
+  })
+}
+
 export async function POST(request: Request) {
+  if (!isSameOrigin(request)) {
+    return fail(403, "This tool only works from the job directory website.")
+  }
+
   const apiKey = process.env.GEMINI_API_KEY?.trim()
   if (!apiKey || apiKey === "PASTE_KEY_HERE") {
     return fail(
       500,
       "Resume tailoring is not set up yet. Add your Gemini API key as GEMINI_API_KEY in .env.local."
+    )
+  }
+
+  const used = await readUsage()
+  if (used >= DAILY_LIMIT) {
+    return Response.json(
+      {
+        error: `You've used all ${DAILY_LIMIT} free resume tailors for today. Come back tomorrow!`,
+        remainingToday: 0,
+      },
+      { status: 429 }
     )
   }
 
@@ -195,7 +264,12 @@ export async function POST(request: Request) {
       )
       return fail(502, "Gemini gave an incomplete answer. Try again.")
     }
-    return Response.json(result)
+    // Only a finished answer counts toward the daily limit.
+    await saveUsage(used + 1)
+    return Response.json({
+      ...result,
+      remainingToday: remainingAfter(used + 1),
+    })
   } catch (error) {
     if (!request.signal.aborted) console.error("Gemini request failed:", error)
     return explainFailure(error, timeout.aborted)

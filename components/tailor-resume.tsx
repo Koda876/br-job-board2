@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import type { Job } from "@/data/jobs"
 import { useSavedResume } from "@/lib/saved-resume"
 import {
+  DAILY_LIMIT,
   JOB_AD_LIMIT,
   RESUME_LIMIT,
   type TailoredResume,
@@ -23,10 +24,21 @@ export function TailorResume({ job }: { job: Job }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<TailoredResume | null>(null)
+  /** Null until the server answers. The server enforces the limit either way. */
+  const [remaining, setRemaining] = useState<number | null>(null)
   const request = useRef<AbortController | null>(null)
 
   // Stops the request when the job closes.
   useEffect(() => () => request.current?.abort(), [])
+
+  async function loadRemaining() {
+    try {
+      const response = await fetch("/api/tailor-resume", { cache: "no-store" })
+      if (response.ok) setRemaining((await response.json()).remainingToday)
+    } catch {
+      // Without a count the button still works.
+    }
+  }
 
   async function tailor(event: React.FormEvent) {
     event.preventDefault()
@@ -54,6 +66,9 @@ export function TailorResume({ job }: { job: Job }) {
         signal: controller.signal,
       })
       const data = await response.json()
+      if (typeof data.remainingToday === "number") {
+        setRemaining(data.remainingToday)
+      }
       if (response.ok) setResult(data)
       else setError(data.error ?? NO_ANSWER)
     } catch {
@@ -64,7 +79,12 @@ export function TailorResume({ job }: { job: Job }) {
   }
 
   return (
-    <Collapsible.Root className="mt-8 border-t">
+    <Collapsible.Root
+      className="mt-8 border-t"
+      onOpenChange={(open) => {
+        if (open) loadRemaining()
+      }}
+    >
       <h3>
         <Collapsible.Trigger className="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-md py-5 text-left font-heading text-2xl leading-tight font-semibold transition-colors outline-none hover:text-bronze focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-3xl">
           Tailor My Resume
@@ -132,25 +152,35 @@ export function TailorResume({ job }: { job: Job }) {
           )}
 
           <div className="flex flex-col gap-3">
-            <Button
-              type="submit"
-              aria-disabled={loading}
-              className="h-11 rounded-md px-6 hover:bg-bronze aria-disabled:cursor-default aria-disabled:hover:bg-primary sm:self-start"
-            >
-              {loading && (
-                <LoaderCircle
-                  aria-hidden
-                  strokeWidth={1.5}
-                  className="animate-spin motion-reduce:animate-none"
-                />
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+              <Button
+                type="submit"
+                disabled={remaining === 0}
+                aria-disabled={loading}
+                className="h-11 rounded-md px-6 hover:bg-bronze aria-disabled:cursor-default aria-disabled:hover:bg-primary"
+              >
+                {loading && (
+                  <LoaderCircle
+                    aria-hidden
+                    strokeWidth={1.5}
+                    className="animate-spin motion-reduce:animate-none"
+                  />
+                )}
+                {loading ? "Tailoring" : "Tailor for This Role"}
+              </Button>
+              {remaining !== null && (
+                <p className="text-sm lining-nums text-muted-foreground">
+                  {remaining} of {DAILY_LIMIT} tailors left today
+                </p>
               )}
-              <span aria-live="polite">
-                {loading ? "Tailoring your resume" : "Tailor for This Role"}
-              </span>
-            </Button>
+            </div>
             {loading && (
-              <p role="status" className="text-muted-foreground">
-                This can take a minute or two. Keep this job open.
+              <p
+                role="status"
+                className="max-w-[65ch] leading-relaxed text-muted-foreground"
+              >
+                Tailoring your resume... this usually takes 30–50 seconds.
+                Please keep this tab open.
               </p>
             )}
             {error && (
