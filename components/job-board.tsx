@@ -32,6 +32,14 @@ import {
 import { useSavedJobs } from "@/lib/saved-jobs"
 import { cn } from "@/lib/utils"
 
+/** Hospitality shows hotel jobs too. Event jobs still come first in "Featured". */
+function isUnder(category: Category, job: Job) {
+  return (
+    job.category === category ||
+    (category === "Hospitality" && job.category === "Hotels & Casinos")
+  )
+}
+
 export function JobBoard() {
   const [query, setQuery] = useState("")
   const [category, setCategory] = useState<Category | null>(null)
@@ -53,7 +61,7 @@ export function JobBoard() {
       .toLowerCase()
     return (
       words.every((word) => text.includes(word)) &&
-      (category === null || job.category === category) &&
+      (category === null || isUnder(category, job)) &&
       (types.length === 0 || (job.type && types.includes(job.type))) &&
       (!cptOnly || job.cptEligible) &&
       (!entryOnly || job.entryLevel) &&

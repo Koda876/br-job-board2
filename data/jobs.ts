@@ -12,7 +12,8 @@
 //   hotel events, weddings. Jobs that serve food or drinks go in Food Service,
 //   even in a hotel or at an event. Kitchen jobs go in Culinary.
 // - Hotels & Casinos means the rest of the work there: front desk, night audit,
-//   housekeeping, bell, maintenance, casino floor.
+//   housekeeping, bell, maintenance, casino floor. The Hospitality button shows
+//   these too, after the event jobs.
 // - entryLevel is true only when the ad supports it, so jobs with a short ad are
 //   false. Entry-level jobs come first in each category.
 // - type is a guess for contech-bridge-sales-engineer, fmol-is-trainer,
