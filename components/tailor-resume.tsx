@@ -148,6 +148,11 @@ export function TailorResume({ job }: { job: Job }) {
                 {loading ? "Tailoring your resume" : "Tailor for This Role"}
               </span>
             </Button>
+            {loading && (
+              <p role="status" className="text-muted-foreground">
+                This can take a minute or two. Keep this job open.
+              </p>
+            )}
             {error && (
               <p role="alert" className="leading-relaxed text-terracotta">
                 {error}
