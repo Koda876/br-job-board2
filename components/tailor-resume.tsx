@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { Collapsible } from "@base-ui/react/collapsible"
 import { Check, ChevronDown, Copy, LoaderCircle } from "lucide-react"
 
+import { ResumePdf } from "@/components/resume-pdf"
 import { Button } from "@/components/ui/button"
 import type { Job } from "@/data/jobs"
 import { useSavedResume } from "@/lib/saved-resume"
@@ -20,6 +21,7 @@ const NO_ANSWER = "Something went wrong. Check your connection and try again."
 
 export function TailorResume({ job }: { job: Job }) {
   const { resume, saveResume } = useSavedResume()
+  const [pdfName, setPdfName] = useState<string | null>(null)
   const [jobAd, setJobAd] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -30,6 +32,12 @@ export function TailorResume({ job }: { job: Job }) {
 
   // Stops the request when the job closes.
   useEffect(() => () => request.current?.abort(), [])
+
+  function editResume(text: string) {
+    saveResume(text)
+    // An empty box no longer holds the PDF's text.
+    if (!text) setPdfName(null)
+  }
 
   async function loadRemaining() {
     try {
@@ -108,21 +116,35 @@ export function TailorResume({ job }: { job: Job }) {
                 <Button
                   variant="ghost"
                   aria-label="Clear your resume"
-                  onClick={() => saveResume("")}
+                  onClick={() => editResume("")}
                   className="-mr-3 h-10 rounded-md px-3 font-normal text-muted-foreground hover:bg-transparent hover:text-bronze"
                 >
                   Clear
                 </Button>
               )}
             </div>
+            <ResumePdf
+              fileName={pdfName}
+              onRead={(text, fileName) => {
+                saveResume(text)
+                setPdfName(fileName)
+              }}
+            />
             <TextArea
               id="resume"
               aria-describedby="resume-note"
               placeholder="Paste your resume here as plain text"
               value={resume}
-              onChange={(event) => saveResume(event.target.value)}
+              onChange={(event) => editResume(event.target.value)}
               className="h-48"
             />
+            {resume.length >= RESUME_LIMIT && (
+              <p className="pt-2 leading-relaxed text-terracotta">
+                Your resume is {resume.length.toLocaleString("en-US")}{" "}
+                characters long. Shorten it to under{" "}
+                {RESUME_LIMIT.toLocaleString("en-US")} before you tailor it.
+              </p>
+            )}
             <p
               id="resume-note"
               className="pt-2 text-sm leading-relaxed text-muted-foreground"
