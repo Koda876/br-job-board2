@@ -8,6 +8,7 @@ import { ResumePdf } from "@/components/resume-pdf"
 import { Button } from "@/components/ui/button"
 import type { Job } from "@/data/jobs"
 import { useSavedResume } from "@/lib/saved-resume"
+import { buildChatPrompt } from "@/lib/tailor-prompt"
 import {
   DAILY_LIMIT,
   JOB_AD_LIMIT,
@@ -19,6 +20,18 @@ import { cn } from "@/lib/utils"
 
 const NO_ANSWER = "Something went wrong. Check your connection and try again."
 
+/** Says when Gemini takes requests again, on the visitor's own clock. */
+function describeOpening(opensAt: string | null) {
+  if (!opensAt) return "It opens again at midnight Pacific time."
+  const date = new Date(opensAt)
+  const time = date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  })
+  const isToday = date.toDateString() === new Date().toDateString()
+  return `It opens again ${isToday ? "" : "tomorrow "}at ${time}.`
+}
+
 export function TailorResume({ job }: { job: Job }) {
   const { resume, saveResume } = useSavedResume()
   const [pdfName, setPdfName] = useState<string | null>(null)
@@ -28,6 +41,11 @@ export function TailorResume({ job }: { job: Job }) {
   const [result, setResult] = useState<TailoredResume | null>(null)
   /** Null until the server answers. The server enforces the limit either way. */
   const [remaining, setRemaining] = useState<number | null>(null)
+  /** True when the last try got no answer. */
+  const [failed, setFailed] = useState(false)
+  /** True when the whole site is out of free Gemini requests for the day. */
+  const [geminiClosed, setGeminiClosed] = useState(false)
+  const promptCopy = useCopy()
   const request = useRef<AbortController | null>(null)
 
   // Stops the request when the job closes.
@@ -61,6 +79,7 @@ export function TailorResume({ job }: { job: Job }) {
     const controller = new AbortController()
     request.current = controller
     setError(null)
+    setFailed(false)
     setLoading(true)
     try {
       const response = await fetch("/api/tailor-resume", {
@@ -77,14 +96,29 @@ export function TailorResume({ job }: { job: Job }) {
       if (typeof data.remainingToday === "number") {
         setRemaining(data.remainingToday)
       }
+      const closed = data.geminiOpensAt !== undefined
+      setGeminiClosed(closed)
+      setFailed(!response.ok)
       if (response.ok) setResult(data)
-      else setError(data.error ?? NO_ANSWER)
+      else if (closed) {
+        setError(`${data.error} ${describeOpening(data.geminiOpensAt)}`)
+      } else setError(data.error ?? NO_ANSWER)
     } catch {
-      if (!controller.signal.aborted) setError(NO_ANSWER)
+      if (!controller.signal.aborted) {
+        setError(NO_ANSWER)
+        setFailed(true)
+      }
     } finally {
       setLoading(false)
     }
   }
+
+  function copyPrompt() {
+    if (!resume.trim()) return setError("Paste your resume first.")
+    promptCopy.copy(buildChatPrompt(job, jobAd.trim(), resume))
+  }
+
+  const PromptIcon = promptCopy.status === "copied" ? Check : Copy
 
   return (
     <Collapsible.Root
@@ -190,7 +224,7 @@ export function TailorResume({ job }: { job: Job }) {
                 )}
                 {loading ? "Tailoring" : "Tailor for This Role"}
               </Button>
-              {remaining !== null && (
+              {remaining !== null && !geminiClosed && (
                 <p className="text-sm lining-nums text-muted-foreground">
                   {remaining} of {DAILY_LIMIT} tailors left today
                 </p>
@@ -209,6 +243,27 @@ export function TailorResume({ job }: { job: Job }) {
               <p role="alert" className="leading-relaxed text-terracotta">
                 {error}
               </p>
+            )}
+            {!loading && (failed || remaining === 0) && (
+              <div className="flex flex-col gap-3 pb-2">
+                <p className="max-w-[65ch] leading-relaxed">
+                  You can still do this for free. Copy the prompt and paste it
+                  into your own AI app, such as Gemini or ChatGPT. It includes
+                  your resume and this job.
+                </p>
+                <Button
+                  variant="outline"
+                  onClick={copyPrompt}
+                  className="h-11 min-w-40 rounded-md border-input bg-transparent px-5 hover:border-bronze hover:bg-transparent sm:self-start"
+                >
+                  <PromptIcon aria-hidden strokeWidth={1.5} />
+                  <span aria-live="polite">
+                    {promptCopy.status === "idle"
+                      ? "Copy Prompt"
+                      : copyLabel[promptCopy.status]}
+                  </span>
+                </Button>
+              </div>
             )}
             <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
               This sends your resume to Google Gemini. On its free plan, Google
