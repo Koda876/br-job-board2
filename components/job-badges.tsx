@@ -7,6 +7,7 @@ const categoryTone: Record<Category, string> = {
   Tech: "bg-slate/10 text-slate",
   Insurance: "bg-olive/10 text-olive",
   Hospitality: "bg-olive/10 text-olive",
+  "Hotels & Casinos": "bg-olive/10 text-olive",
   "Food Service": "bg-terracotta/10 text-terracotta",
   Culinary: "bg-terracotta/10 text-terracotta",
   "Beauty / Nail Tech": "bg-terracotta/10 text-terracotta",

@@ -1,8 +1,8 @@
 // Job boards and company hiring pages, shown on /places.
 //
-// - Links were checked on 2026-12-24. Indeed, ZipRecruiter, Glassdoor and
-//   Snagajob block automatic checks, so open those four yourself. Companies move
-//   these pages, so check them all again now and then.
+// - Links were checked on 2026-12-25. Indeed, ZipRecruiter, Glassdoor, Snagajob,
+//   Waffle House, Domino's and IHOP block automatic checks, so open those
+//   yourself. Companies move these pages, so check them all again now and then.
 // - Companies are here because they have an office, shop or venue in or near
 //   Baton Rouge. Being listed does not mean they are hiring today.
 
@@ -137,6 +137,41 @@ export const placeGroups: PlaceGroup[] = [
         url: "https://www.pennentertainment.com/corp/careers",
       },
       {
+        name: "L'Auberge Casino Hotel",
+        note: "Casino, hotel and restaurant jobs, all in one list.",
+        url: "https://vizi.vizirecruiter.com/L-Auberge-Baton-Rouge-Casino-Hotel-4430/index.html",
+      },
+      {
+        name: "Renaissance Baton Rouge",
+        note: "Front desk, night audit, banquets and kitchen.",
+        url: "https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=e342bfec-9c21-49b8-92b6-29baf540e349&ccId=9200673029551_2&lang=en_US",
+      },
+      {
+        name: "Watermark Baton Rouge",
+        note: "Downtown hotel. Also hires for The Gregory restaurant.",
+        url: "https://workforcenow.adp.com/mascsr/default/mdf/recruitment/recruitment.html?cid=e342bfec-9c21-49b8-92b6-29baf540e349&ccId=9200673030369_2&lang=en_US",
+      },
+      {
+        name: "Drury Hotels",
+        note: "Has a hotel on Essen Park.",
+        url: "https://jobs.druryhotels.com/",
+      },
+      {
+        name: "IHG",
+        note: "Holiday Inn and Hotel Indigo jobs.",
+        url: "https://careers.ihg.com/en/",
+      },
+      {
+        name: "Sonesta",
+        note: "Hotel jobs. Search Baton Rouge.",
+        url: "https://careers.sonesta.com/us/en",
+      },
+      {
+        name: "InTown Suites",
+        note: "Front desk, housekeeping and maintenance.",
+        url: "https://www.intownsuites.com/careers/",
+      },
+      {
         name: "Visit Baton Rouge",
         note: "The city's tourism office.",
         url: "https://www.visitbatonrouge.com/careers/",
@@ -180,6 +215,31 @@ export const placeGroups: PlaceGroup[] = [
         name: "Cinemark",
         note: "Movie theater jobs at Perkins Rowe.",
         url: "https://careers.cinemark.com/",
+      },
+      {
+        name: "All Star Lanes",
+        note: "Bowling alley. Party hosts can start at 15.",
+        url: "https://allstarlanesbr.com/employment/",
+      },
+      {
+        name: "Chuck E. Cheese",
+        note: "Kids' parties and games.",
+        url: "https://chuckejobs.com/",
+      },
+      {
+        name: "Liberty Lagoon",
+        note: "Water park. Summer jobs from age 15.",
+        url: "https://libertylagoon.com/jobs/",
+      },
+      {
+        name: "Celebrity Theatres",
+        note: "Movie theater jobs.",
+        url: "https://www.celebritytheatres.com/employment/",
+      },
+      {
+        name: "The Island Golf Course",
+        note: "Golf course jobs in Plaquemine.",
+        url: "https://theislandgolf.com/employment/",
       },
       {
         name: "Playfly Sports",
@@ -286,6 +346,227 @@ export const placeGroups: PlaceGroup[] = [
         name: "Poached",
         note: "Job board for restaurants and bars.",
         url: "https://poachedjobs.com/jobs/all/louisiana?locationLabel=Louisiana",
+      },
+    ],
+  },
+  {
+    id: "restaurants",
+    title: "Restaurants to apply to directly",
+    places: [
+      {
+        name: "The Chimes",
+        note: "Fill out their form.",
+        url: "https://docs.google.com/forms/d/e/1FAIpQLSdkKhd4kZIBayzsTGQvrVG7qLfq9jWhNZbZKdHp34UjL0clRA/viewform",
+      },
+      {
+        name: "Parrain's Seafood",
+        note: "Fill out their form.",
+        url: "https://docs.google.com/forms/d/e/1FAIpQLSdpcYZ5XfpeJF6lv-IJK1G00OJRCv3c8OdDX0QCUsFd2Vi4dA/viewform",
+      },
+      {
+        name: "KOK Wings & Things",
+        note: "Fill out their form.",
+        url: "https://eatkok.com/careers/",
+      },
+      {
+        name: "SoLou",
+        note: "Says it is hiring for all positions.",
+        url: "https://www.eatsolou.com/careers",
+      },
+      {
+        name: "BRQ",
+        note: "Fill out a form in person, Monday to Thursday, 2 to 4.",
+        url: "https://www.brqrestaurant.com/careers",
+      },
+      {
+        name: "Mansurs on the Boulevard",
+        note: "Lists the jobs it hires for.",
+        url: "https://www.mansursontheboulevard.com/jobs",
+      },
+      {
+        name: "Sullivan's Steakhouse",
+        note: "Lists open jobs.",
+        url: "https://www.dividendrestaurantgroupcareers.com/",
+      },
+      {
+        name: "Ruth's Chris Steak House",
+        note: "Search Baton Rouge.",
+        url: "https://careers.ruthschris.com/",
+      },
+      {
+        name: "Texas de Brazil",
+        note: "Search Baton Rouge.",
+        url: "https://texasdebrazil.com/careers/",
+      },
+      {
+        name: "Gino's",
+        note: "Send your name, the job you want and a resume.",
+        url: "https://ginosrestaurant.com/careers.html",
+      },
+      {
+        name: "The Little Village",
+        note: "Host, server, bartender and kitchen jobs.",
+        url: "https://www.littlevillagebr.com/contact_us/careers",
+      },
+      {
+        name: "Rocca Pizzeria",
+        note: "Fill out their form.",
+        url: "https://www.roccapizzeria.com/careers-roccapizzeria",
+      },
+      {
+        name: "BLDG 5",
+        note: "Fill out their form.",
+        url: "https://bldg5.com/join/",
+      },
+      {
+        name: "Kalurah Street Grill",
+        note: "Fill out their form.",
+        url: "https://kalurahstreetgrill.com/join-our-team",
+      },
+      {
+        name: "13 Social",
+        note: "Fill out their form.",
+        url: "https://13social.com/work-with-us/",
+      },
+      {
+        name: "Bin 77",
+        note: "Fill out their form.",
+        url: "https://tmt.spotapps.co/job-listings?spot_id=88219",
+      },
+      {
+        name: "Elsie's Plate & Pie",
+        note: "Fill out their form.",
+        url: "https://tmt.spotapps.co/job-listings?spot_id=91069",
+      },
+      {
+        name: "Geisha Sushi",
+        note: "Fill out their form.",
+        url: "https://tmt.spotapps.co/job-listings?spot_id=92692",
+      },
+      {
+        name: "Sombreros",
+        note: "Fill out their form.",
+        url: "https://tmt.spotapps.co/job-listings?spot_id=231609",
+      },
+      {
+        name: "Albasha",
+        note: "Fill out their form.",
+        url: "https://www.albashasherwood.com/employment",
+      },
+      {
+        name: "Cafe Phoenicia",
+        note: "Fill out their form.",
+        url: "https://cafephoenicia.com/denham-springs/careers/",
+      },
+      {
+        name: "Smiling Dog",
+        note: "Fill out their form.",
+        url: "https://smilingdogbr.com/employment",
+      },
+      {
+        name: "Curbside Burgers",
+        note: "Fill out their form.",
+        url: "https://curbsideburgers.com/careers",
+      },
+      {
+        name: "Izzo's Illegal Burrito",
+        note: "Lists open jobs.",
+        url: "https://izzos.com/careers",
+      },
+      {
+        name: "Po-Boy Express",
+        note: "Fill out their form.",
+        url: "https://www.poboyexpress.com/apply",
+      },
+      {
+        name: "Rice & Roux",
+        note: "Lists jobs when it has them.",
+        url: "https://app.joinhomebase.com/cmp/rice--roux-2",
+      },
+      {
+        name: "Maxwell's Market",
+        note: "Fill out their form.",
+        url: "https://www.maxwells-market.com/employment-application-2",
+      },
+      {
+        name: "The Salad Station",
+        note: "Restaurant jobs.",
+        url: "https://thesaladstation.com/careers",
+      },
+      {
+        name: "Piccadilly",
+        note: "Fill out their form.",
+        url: "https://www.piccadilly.com/career",
+      },
+      {
+        name: "Ambrosia Bakery",
+        note: "Bakery jobs.",
+        url: "https://www.ambrosiabakery.com/careers",
+      },
+      {
+        name: "Rêve Coffee",
+        note: "Barista jobs.",
+        url: "https://revecoffee.com/careers/",
+      },
+      {
+        name: "Le Reve Coffee",
+        note: "Fill out their form.",
+        url: "https://lerevecoffee.wufoo.com/forms/wrx1zov1234t3r/",
+      },
+      {
+        name: "River Road Coffee",
+        note: "Coffee shop jobs.",
+        url: "https://riverroadcoffees.com/join-our-team/",
+      },
+      {
+        name: "Brooke's Sno World",
+        note: "Snowball stand. Fill out their form.",
+        url: "https://www.brookessnoworld.com/employment/",
+      },
+      {
+        name: "JINYA Ramen Bar",
+        note: "Restaurant jobs.",
+        url: "https://www.jinyaramenbar.com/recruit/",
+      },
+      {
+        name: "Olive Garden",
+        note: "Search Baton Rouge.",
+        url: "https://jobs.olivegarden.com/",
+      },
+      {
+        name: "Popeyes",
+        note: "Search Baton Rouge.",
+        url: "https://careers.popeyes.com/",
+      },
+      {
+        name: "Burger King",
+        note: "Search Baton Rouge.",
+        url: "https://careers.bk.com/",
+      },
+      {
+        name: "Papa John's",
+        note: "Search Baton Rouge.",
+        url: "https://jobs.papajohns.com/",
+      },
+      {
+        name: "Five Guys",
+        note: "Search Baton Rouge.",
+        url: "https://www.fiveguys.com/crew/",
+      },
+      {
+        name: "Waffle House",
+        note: "Search Baton Rouge.",
+        url: "https://www.wafflehouse.com/careers/",
+      },
+      {
+        name: "Domino's",
+        note: "Search Baton Rouge.",
+        url: "https://jobs.dominos.com/us/",
+      },
+      {
+        name: "IHOP",
+        note: "Search Baton Rouge.",
+        url: "https://www.ihop.com/en/careers",
       },
     ],
   },
