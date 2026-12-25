@@ -1,14 +1,16 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { Dialog } from "@base-ui/react/dialog"
 import { Check, Link as LinkIcon, MapPin, X } from "lucide-react"
 
 import { JobBadges } from "@/components/job-badges"
 import { SaveButton } from "@/components/save-button"
+import { TailorResume } from "@/components/tailor-resume"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { formatPay, formatPosted, jobs, type Job } from "@/data/jobs"
+import { useCopy } from "@/lib/use-copy"
 import { cn } from "@/lib/utils"
 
 // The URL decides which job is open, so share links and the browser's
@@ -120,7 +122,9 @@ function JobDetails({ job }: { job: Job }) {
       )}
       <JobBadges job={job} />
 
-      <div className="mt-8 flex flex-col gap-5 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <TailorResume job={job} />
+
+      <div className="flex flex-col gap-5 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-lg leading-snug">{formatPay(job.pay)}</p>
         <div className="flex gap-3">
           <CopyLinkButton job={job} />
@@ -141,27 +145,6 @@ function JobDetails({ job }: { job: Job }) {
   )
 }
 
-/** Older route, for browsers and plain http pages without the Clipboard API. */
-function copyWithEvent(text: string) {
-  function onCopy(event: ClipboardEvent) {
-    event.clipboardData?.setData("text/plain", text)
-    event.preventDefault()
-  }
-  document.addEventListener("copy", onCopy)
-  const copied = document.execCommand("copy")
-  document.removeEventListener("copy", onCopy)
-  return copied
-}
-
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    return copyWithEvent(text)
-  }
-}
-
 const copyLabel = {
   idle: "Copy Link",
   copied: "Copied!",
@@ -169,18 +152,12 @@ const copyLabel = {
 }
 
 function CopyLinkButton({ job }: { job: Job }) {
-  const [status, setStatus] = useState<keyof typeof copyLabel>("idle")
+  const { status, copy } = useCopy()
 
-  useEffect(() => {
-    if (status === "idle") return
-    const timer = setTimeout(() => setStatus("idle"), 2000)
-    return () => clearTimeout(timer)
-  }, [status])
-
-  async function copy() {
+  function copyLink() {
     const url = new URL(window.location.pathname, window.location.origin)
     url.searchParams.set("job", job.id)
-    setStatus((await copyText(url.href)) ? "copied" : "failed")
+    copy(url.href)
   }
 
   const Icon = status === "copied" ? Check : LinkIcon
@@ -188,7 +165,7 @@ function CopyLinkButton({ job }: { job: Job }) {
   return (
     <Button
       variant="outline"
-      onClick={copy}
+      onClick={copyLink}
       className="h-11 min-w-36 flex-1 rounded-md border-input bg-transparent px-5 hover:border-bronze hover:bg-transparent"
     >
       <Icon aria-hidden strokeWidth={1.5} />

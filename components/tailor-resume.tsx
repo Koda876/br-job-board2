@@ -1,0 +1,274 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { Collapsible } from "@base-ui/react/collapsible"
+import { Check, ChevronDown, Copy, LoaderCircle } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import type { Job } from "@/data/jobs"
+import { useSavedResume } from "@/lib/saved-resume"
+import {
+  JOB_AD_LIMIT,
+  RESUME_LIMIT,
+  type TailoredResume,
+} from "@/lib/tailor-resume"
+import { useCopy } from "@/lib/use-copy"
+import { cn } from "@/lib/utils"
+
+const NO_ANSWER = "Something went wrong. Check your connection and try again."
+
+export function TailorResume({ job }: { job: Job }) {
+  const { resume, saveResume } = useSavedResume()
+  const [jobAd, setJobAd] = useState("")
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [result, setResult] = useState<TailoredResume | null>(null)
+  const request = useRef<AbortController | null>(null)
+
+  // Stops the request when the job closes.
+  useEffect(() => () => request.current?.abort(), [])
+
+  async function tailor(event: React.FormEvent) {
+    event.preventDefault()
+    if (loading) return
+    if (!resume.trim()) return setError("Paste your resume first.")
+    if (resume.length >= RESUME_LIMIT) {
+      return setError(
+        `Your resume is too long. Keep it under ${RESUME_LIMIT.toLocaleString("en-US")} characters.`
+      )
+    }
+
+    const controller = new AbortController()
+    request.current = controller
+    setError(null)
+    setLoading(true)
+    try {
+      const response = await fetch("/api/tailor-resume", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          resumeText: resume,
+          job,
+          extraJobDescription: jobAd.trim() || undefined,
+        }),
+        signal: controller.signal,
+      })
+      const data = await response.json()
+      if (response.ok) setResult(data)
+      else setError(data.error ?? NO_ANSWER)
+    } catch {
+      if (!controller.signal.aborted) setError(NO_ANSWER)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Collapsible.Root className="mt-8 border-t">
+      <h3>
+        <Collapsible.Trigger className="group flex w-full cursor-pointer items-center justify-between gap-4 rounded-md py-5 text-left font-heading text-2xl leading-tight font-semibold transition-colors outline-none hover:text-bronze focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-3xl">
+          Tailor My Resume
+          <ChevronDown
+            aria-hidden
+            strokeWidth={1.5}
+            className="size-5 shrink-0 text-bronze transition-transform duration-200 group-data-panel-open:rotate-180 motion-reduce:transition-none"
+          />
+        </Collapsible.Trigger>
+      </h3>
+
+      {/* The side padding leaves room for focus rings, which the panel clips. */}
+      <Collapsible.Panel className="-mx-1 h-(--collapsible-panel-height) overflow-hidden px-1 transition-[height] duration-200 data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
+        <form onSubmit={tailor} className="flex flex-col gap-6 pt-1 pb-8">
+          <div>
+            <div className="flex min-h-10 items-center justify-between gap-4">
+              <label htmlFor="resume" className="font-medium">
+                Your resume
+              </label>
+              {resume && (
+                <Button
+                  variant="ghost"
+                  aria-label="Clear your resume"
+                  onClick={() => saveResume("")}
+                  className="-mr-3 h-10 rounded-md px-3 font-normal text-muted-foreground hover:bg-transparent hover:text-bronze"
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
+            <TextArea
+              id="resume"
+              aria-describedby="resume-note"
+              placeholder="Paste your resume here as plain text"
+              value={resume}
+              onChange={(event) => saveResume(event.target.value)}
+              className="h-48"
+            />
+            <p
+              id="resume-note"
+              className="pt-2 text-sm leading-relaxed text-muted-foreground"
+            >
+              Saved only in your browser. Tip: leave out your home address or
+              phone number.
+            </p>
+          </div>
+
+          {job.requirements.length === 0 && (
+            <div>
+              <label htmlFor="job-ad" className="block pb-2 font-medium">
+                Job description{" "}
+                <span className="font-normal text-muted-foreground">
+                  (optional)
+                </span>
+              </label>
+              <TextArea
+                id="job-ad"
+                maxLength={JOB_AD_LIMIT}
+                placeholder="Paste job description from the link for better results"
+                value={jobAd}
+                onChange={(event) => setJobAd(event.target.value)}
+                className="h-28"
+              />
+            </div>
+          )}
+
+          <div className="flex flex-col gap-3">
+            <Button
+              type="submit"
+              aria-disabled={loading}
+              className="h-11 rounded-md px-6 hover:bg-bronze aria-disabled:cursor-default aria-disabled:hover:bg-primary sm:self-start"
+            >
+              {loading && (
+                <LoaderCircle
+                  aria-hidden
+                  strokeWidth={1.5}
+                  className="animate-spin motion-reduce:animate-none"
+                />
+              )}
+              <span aria-live="polite">
+                {loading ? "Tailoring your resume" : "Tailor for This Role"}
+              </span>
+            </Button>
+            {error && (
+              <p role="alert" className="leading-relaxed text-terracotta">
+                {error}
+              </p>
+            )}
+            <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
+              This sends your resume to Google Gemini. On its free plan, Google
+              may use it to improve its products.
+            </p>
+          </div>
+        </form>
+
+        {result && <Results result={result} stale={loading} />}
+      </Collapsible.Panel>
+    </Collapsible.Root>
+  )
+}
+
+function Results({
+  result,
+  stale,
+}: {
+  result: TailoredResume
+  /** True while a newer answer is on its way. */
+  stale: boolean
+}) {
+  return (
+    <div
+      className={cn(
+        "pb-8 transition-opacity duration-200 motion-reduce:transition-none",
+        stale && "opacity-50"
+      )}
+    >
+      <p role="status" className="pb-5 text-muted-foreground">
+        Written by AI. Check every line before you use it.
+      </p>
+      <Block title="Match Summary" copyText={result.matchSummary}>
+        <p>{result.matchSummary}</p>
+      </Block>
+      <Block title="Keywords to Add" copyText={result.keywordsToAdd.join(", ")}>
+        <ul className="flex flex-wrap gap-2">
+          {result.keywordsToAdd.map((keyword) => (
+            <li key={keyword} className="rounded-sm border px-2.5 py-0.5">
+              {keyword}
+            </li>
+          ))}
+        </ul>
+        <p className="pt-3 text-sm text-muted-foreground">
+          Only add the ones that are true for you.
+        </p>
+      </Block>
+      <Block
+        title="Tailored Bullets"
+        copyText={result.tailoredBullets.join("\n")}
+      >
+        <ul className="list-disc space-y-2 pl-5 marker:text-bronze">
+          {result.tailoredBullets.map((bullet) => (
+            <li key={bullet}>{bullet}</li>
+          ))}
+        </ul>
+      </Block>
+      <Block title="Cover Note" copyText={result.coverNote}>
+        <p className="whitespace-pre-line">{result.coverNote}</p>
+      </Block>
+    </div>
+  )
+}
+
+function Block({
+  title,
+  copyText,
+  children,
+}: {
+  title: string
+  copyText: string
+  children: React.ReactNode
+}) {
+  return (
+    <section className="border-t py-5">
+      <div className="flex items-center justify-between gap-4 pb-2">
+        <h4 className="font-heading text-2xl leading-tight font-semibold">
+          {title}
+        </h4>
+        <CopyButton title={title} text={copyText} />
+      </div>
+      <div className="max-w-[65ch] leading-relaxed">{children}</div>
+    </section>
+  )
+}
+
+const copyLabel = {
+  idle: "Copy",
+  copied: "Copied!",
+  failed: "Couldn't copy",
+}
+
+function CopyButton({ title, text }: { title: string; text: string }) {
+  const { status, copy } = useCopy()
+  const Icon = status === "copied" ? Check : Copy
+
+  return (
+    <Button
+      variant="ghost"
+      onClick={() => copy(text)}
+      className="-mr-3 h-10 rounded-md px-3 font-normal text-muted-foreground hover:bg-transparent hover:text-bronze"
+    >
+      <Icon aria-hidden strokeWidth={1.5} />
+      <span aria-live="polite">{copyLabel[status]}</span>
+      <span className="sr-only">{title}</span>
+    </Button>
+  )
+}
+
+function TextArea({ className, ...props }: React.ComponentProps<"textarea">) {
+  return (
+    <textarea
+      className={cn(
+        "block w-full resize-y rounded-md border border-input bg-transparent px-4 py-3 leading-relaxed transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+        className
+      )}
+      {...props}
+    />
+  )
+}
